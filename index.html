@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Playbook · @sahilmoree</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{background:#120d17;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:'Caveat',cursive}
+
+/* ── DESK SCENE ── */
+#scene{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#1e1428 0%,#0e0b14 60%,#07060b 100%)}
+
+/* floating ambience */
+.ambient-dot{position:absolute;border-radius:50%;pointer-events:none;animation:floatDot linear infinite}
+@keyframes floatDot{0%{transform:translateY(0) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-100vh) rotate(360deg);opacity:0}}
+
+/* ── BOOK WRAPPER ── */
+#book-wrap{position:relative;width:820px;height:560px;perspective:2200px;perspective-origin:50% 40%}
+
+/* ── CLOSED BOOK ── */
+#closed-book{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  transform:perspective(2000px) rotateX(8deg) rotateY(-12deg);
+  transition:transform 0.3s ease;
+  cursor:pointer;
+}
+#closed-book:hover{transform:perspective(2000px) rotateX(6deg) rotateY(-8deg) translateY(-6px)}
+
+.book-3d{
+  position:relative;
+  width:400px;height:540px;
+  transform-style:preserve-3d;
+  animation:gentleFloat 6s ease-in-out infinite;
+}
+@keyframes gentleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* Front cover */
+.cover-front{
+  position:absolute;inset:0;border-radius:4px 18px 18px 4px;
+  background:#c4834a;
+  overflow:hidden;
+  box-shadow:4px 0 20px rgba(0,0,0,0.4),inset -2px 0 8px rgba(0,0,0,0.2);
+}
+/* Spine */
+.book-spine{
+  position:absolute;left:-28px;top:0;width:28px;height:100%;
+  background:linear-gradient(to right,#7a4f2a,#9b6535,#7a4f2a);
+  border-radius:4px 0 0 4px;
+  box-shadow:-4px 4px 20px rgba(0,0,0,0.5);
+  display:flex;align-items:center;justify-content:center;
+  writing-mode:vertical-rl;
+  font-family:'Caveat',cursive;font-size:.75rem;color:rgba(255,255,255,.4);
+  letter-spacing:.15em;
+}
+/* Pages stack on right side */
+.pages-edge{
+  position:absolute;right:-6px;top:4px;width:10px;height:532px;
+  background:repeating-linear-gradient(to bottom,#fdf6ee 0px,#fdf6ee 2px,#e8d9c5 2px,#e8d9c5 3px);
+  border-radius:0 3px 3px 0;
+  box-shadow:3px 2px 8px rgba(0,0,0,0.3);
+}
+
+/* ── LEOPARD PATTERN ── */
+.leopard-bg{position:absolute;inset:0;width:100%;height:100%;opacity:.75}
+
+/* ── COVER CONTENT ── */
+.cover-content{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;z-index:2}
+.cover-year{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.3em;color:rgba(255,255,255,.5);text-transform:uppercase;margin-bottom:1rem}
+.cover-title-main{font-family:'Playfair Display',serif;font-size:2.6rem;font-weight:700;color:#fff;text-align:center;line-height:1;text-shadow:0 2px 20px rgba(0,0,0,.3);margin-bottom:.4rem}
+.cover-title-sub{font-family:'Caveat',cursive;font-size:1.1rem;color:rgba(255,255,255,.7);letter-spacing:.05em}
+.cover-author{position:absolute;bottom:1.5rem;left:50%;transform:translateX(-50%);font-family:'DM Mono',monospace;font-size:.6rem;color:rgba(255,255,255,.45);letter-spacing:.2em;white-space:nowrap}
+.cover-tap{position:absolute;bottom:3.5rem;left:50%;transform:translateX(-50%);font-family:'Caveat',cursive;font-size:.85rem;color:rgba(255,255,255,.5);white-space:nowrap;animation:tapPulse 2s ease-in-out infinite}
+@keyframes tapPulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* ── STICKERS ── */
+.sticker{position:absolute;z-index:10;border-radius:8px;padding:5px 10px;font-family:'Caveat',cursive;font-weight:600;line-height:1.2;font-size:.85rem;box-shadow:2px 3px 10px rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.3);cursor:default;user-select:none;text-align:center}
+.sticker:hover{transform:scale(1.08) rotate(0deg)!important}
+
+/* ── BOOK OPENING ANIMATION ── */
+@keyframes coverFlipOpen{
+  0%{transform:rotateY(0deg)}
+  100%{transform:rotateY(-170deg)}
+}
+#closed-book.opening .cover-front{
+  transform-origin:left center;
+  animation:coverFlipOpen .9s cubic-bezier(.6,0,.4,1) forwards;
+}
+
+/* ── OPEN BOOK (SPREAD) ── */
+#open-book{
+  position:absolute;inset:0;
+  display:none;
+  opacity:0;
+  transition:opacity .4s ease;
+}
+#open-book.visible{display:flex;flex-direction:column}
+#open-book.shown{opacity:1}
+
+.spread{
+  display:flex;flex:1;
+  border-radius:4px 4px 4px 4px;
+  overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.7),0 10px 30px rgba(0,0,0,.5);
+  position:relative;
+}
+
+/* ── NOTEBOOK PAGES ── */
+.page{
+  flex:1;
+  background:#fdf6ee;
+  position:relative;
+  overflow:hidden;
+}
+/* Ruled lines via background */
+.page::before{
+  content:'';
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    #c8dff8 27px,
+    #c8dff8 28px
+  );
+  top:60px;
+}
+/* Left page: pink margin line */
+.page.left::after{
+  content:'';
+  position:absolute;
+  top:0;bottom:0;left:72px;
+  width:1.5px;
+  background:#f4b8c8;
+  z-index:1;
+}
+/* Right page: pink margin line */
+.page.right::after{
+  content:'';
+  position:absolute;
+  top:0;bottom:0;left:64px;
+  width:1.5px;
+  background:#f4b8c8;
+  z-index:1;
+}
+
+/* Spine shadow */
+.spine-shadow{
+  width:12px;
+  background:linear-gradient(to right,rgba(0,0,0,.18),rgba(0,0,0,.04));
+  flex-shrink:0;
+  z-index:5;
+}
+.spine-shadow-right{
+  width:12px;
+  background:linear-gradient(to left,rgba(0,0,0,.12),rgba(0,0,0,.02));
+  flex-shrink:0;
+}
+
+/* ── LEFT PAGE CONTENT ── */
+.left-page-inner{
+  position:absolute;inset:0;
+  padding:1.5rem 1rem 1.5rem 1.2rem;
+  z-index:2;
+  display:flex;flex-direction:column;
+}
+.page-number-big{
+  font-family:'Caveat',cursive;
+  font-size:7rem;font-weight:700;
+  color:rgba(0,0,0,.04);
+  line-height:1;
+  position:absolute;bottom:2rem;right:1rem;
+}
+.left-day-label{
+  font-family:'DM Mono',monospace;
+  font-size:.6rem;letter-spacing:.25em;text-transform:uppercase;
+  color:#9b6fa0;margin-bottom:.3rem;margin-left:72px;
+}
+.left-page-num{
+  font-family:'DM Mono',monospace;
+  font-size:.55rem;color:#c8b0b0;letter-spacing:.15em;
+  margin-left:72px;margin-bottom:1.5rem;
+}
+.left-type-tag{
+  display:inline-block;
+  margin-left:72px;
+  font-family:'Caveat',cursive;font-size:.9rem;
+  background:#f5c6d8;color:#7a3048;
+  padding:.2rem .8rem;border-radius:100px;
+  margin-bottom:2rem;
+}
+.left-big-num{
+  font-family:'Playfair Display',serif;
+  font-size:5.5rem;font-weight:700;
+  color:rgba(0,0,0,.06);
+  margin-left:72px;line-height:1;
+  margin-bottom:1rem;
+}
+.left-content-area{
+  margin-left:80px;
+  flex:1;
+  display:flex;flex-direction:column;gap:.8rem;
+  padding-top:.5rem;
+}
+.left-doodle-area{
+  flex:1;display:flex;align-items:flex-end;justify-content:flex-end;
+  padding:.5rem;opacity:.7;
+}
+
+/* ── RIGHT PAGE CONTENT ── */
+.right-page-inner{
+  position:absolute;inset:0;
+  padding:1.2rem 1.5rem 1.5rem 1.5rem;
+  z-index:2;
+  overflow-y:auto;
+}
+.right-page-inner::-webkit-scrollbar{width:3px}
+.right-page-inner::-webkit-scrollbar-thumb{background:#f4b8c8}
+
+.content-section{margin-bottom:1rem;padding-left:68px}
+.section-label{
+  font-family:'DM Mono',monospace;
+  font-size:.55rem;letter-spacing:.3em;text-transform:uppercase;
+  margin-bottom:.4rem;display:flex;align-items:center;gap:.4rem;
+}
+.section-label::before{content:'';display:inline-block;width:20px;height:1px}
+.hook-label{color:#c0536a}.hook-label::before{background:#c0536a}
+.story-label{color:#6890c8}.story-label::before{background:#6890c8}
+.insight-label{color:#8a6030}.insight-label::before{background:#8a6030}
+
+.hook-text{
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:1.15rem;line-height:1.4;color:#2a1a2a;
+}
+.story-text{
+  font-family:'Caveat',cursive;font-size:.98rem;
+  line-height:1.65;color:#3a2a3a;
+}
+.insight-text{
+  font-family:'Caveat',cursive;font-size:1rem;font-weight:700;
+  line-height:1.5;color:#2a1520;
+  background:linear-gradient(135deg,rgba(245,198,216,.3),rgba(168,200,240,.2));
+  border-left:3px solid #f4b8c8;
+  padding:.5rem .8rem;border-radius:0 8px 8px 0;
+}
+.content-divider{
+  margin:0 0 .8rem 68px;
+  height:1px;
+  background:linear-gradient(to right,#f4b8c8,transparent);
+  opacity:.5;
+}
+
+/* caption hint */
+.caption-hint{
+  margin:0 0 0 68px;
+  font-family:'DM Mono',monospace;font-size:.55rem;
+  color:#bba0b0;letter-spacing:.1em;
+  border:1px dashed rgba(0,0,0,.12);
+  border-radius:6px;padding:.5rem .8rem;
+  line-height:1.5;
+}
+.caption-hint strong{color:#c0536a}
+
+/* ── PAGE TURN ANIMATION ── */
+.page.turning-out{animation:pageOut .35s ease forwards}
+.page.turning-in{animation:pageIn .35s ease .3s both}
+@keyframes pageOut{
+  0%{transform:perspective(1200px) rotateY(0deg) translateX(0);opacity:1}
+  100%{transform:perspective(1200px) rotateY(-25deg) translateX(-15px);opacity:0}
+}
+@keyframes pageIn{
+  0%{transform:perspective(1200px) rotateY(25deg) translateX(15px);opacity:0}
+  100%{transform:perspective(1200px) rotateY(0deg) translateX(0);opacity:1}
+}
+@keyframes pageOutLeft{
+  0%{transform:perspective(1200px) rotateY(0deg) translateX(0);opacity:1}
+  100%{transform:perspective(1200px) rotateY(25deg) translateX(15px);opacity:0}
+}
+@keyframes pageInLeft{
+  0%{transform:perspective(1200px) rotateY(-25deg) translateX(-15px);opacity:0}
+  100%{transform:perspective(1200px) rotateY(0deg) translateX(0);opacity:1}
+}
+.page.turning-out-prev{animation:pageOutLeft .35s ease forwards}
+.page.turning-in-prev{animation:pageInLeft .35s ease .3s both}
+
+/* ── NAVIGATION ── */
+#nav{
+  display:none;
+  justify-content:space-between;align-items:center;
+  padding:.6rem 0 0;
+  position:absolute;
+  bottom:-44px;left:0;right:0;
+}
+#nav.visible{display:flex}
+.nav-btn{
+  font-family:'Caveat',cursive;font-size:1rem;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  color:rgba(255,255,255,.7);padding:.4rem 1.2rem;border-radius:100px;
+  cursor:pointer;transition:all .2s;letter-spacing:.03em;
+}
+.nav-btn:hover{background:rgba(245,198,216,.15);border-color:rgba(245,198,216,.4);color:#f5c6d8}
+.nav-btn:disabled{opacity:.3;cursor:not-allowed}
+#page-indicator{font-family:'DM Mono',monospace;font-size:.65rem;color:rgba(255,255,255,.4);letter-spacing:.15em}
+
+/* ── PAGE CORNER PEEL ── */
+.page-corner{
+  position:absolute;bottom:0;right:0;width:50px;height:50px;
+  cursor:pointer;z-index:10;
+  background:linear-gradient(135deg,transparent 50%,rgba(245,198,216,.4) 50%);
+  transition:all .3s;
+  display:flex;align-items:flex-end;justify-content:flex-end;
+  padding:4px;
+}
+.page-corner:hover{
+  width:65px;height:65px;
+  background:linear-gradient(135deg,transparent 45%,rgba(245,198,216,.6) 45%);
+}
+.page-corner::after{content:'→';font-size:.7rem;color:#c0536a;font-family:'DM Mono',monospace}
+
+/* ── INTRO / COVER CLOSED ── */
+#intro-overlay{
+  position:fixed;inset:0;background:#0e0b14;
+  display:flex;align-items:center;justify-content:center;
+  z-index:1000;
+  transition:opacity .8s ease;
+}
+#intro-overlay.fade-out{opacity:0;pointer-events:none}
+.intro-spinner{
+  font-family:'Caveat',cursive;font-size:1.2rem;color:rgba(255,255,255,.3);
+  animation:spinnerFade 1.5s ease forwards;
+}
+@keyframes spinnerFade{0%{opacity:1}100%{opacity:0}}
+
+/* LEFT PAGE WEEKLY VIZ */
+.week-dots{display:flex;gap:.3rem;margin-left:80px;margin-top:.3rem}
+.w-dot{width:8px;height:8px;border-radius:50%;background:#e8d9c5}
+.w-dot.active{background:#f4b8c8}
+.w-dot.done{background:#c8dff8}
+
+/* SMALL INLINE DOODLES */
+.doodle-star{display:inline-block;color:#f5c6d8;font-size:1rem;animation:doodleSpin 8s linear infinite}
+.doodle-heart{display:inline-block;color:#f4b8c8;font-size:.9rem;animation:heartBeat 3s ease-in-out infinite}
+@keyframes doodleSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes heartBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  #book-wrap{width:95vw;height:auto}
+  .spread{flex-direction:column}
+  .page.left{display:none}
+  .spine-shadow,.spine-shadow-right{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro-overlay">
+  <div class="intro-spinner">opening the playbook...</div>
+</div>
+
+<!-- AMBIENT PARTICLES -->
+<div id="scene">
+<script>
+// Create ambient particles immediately
+(function(){
+  const scene = document.currentScript.parentElement;
+  const symbols = ['★','♥','✦','◆','✿','→','~','•'];
+  const colors = ['rgba(245,198,216,.4)','rgba(168,200,240,.35)','rgba(196,147,106,.3)','rgba(255,255,255,.15)'];
+  for(let i=0;i<18;i++){
+    const el = document.createElement('div');
+    el.className='ambient-dot';
+    const sym = symbols[Math.floor(Math.random()*symbols.length)];
+    el.textContent=sym;
+    el.style.cssText=`
+      left:${Math.random()*100}vw;
+      bottom:-20px;
+      font-size:${.6+Math.random()*.8}rem;
+      color:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${12+Math.random()*18}s;
+      animation-delay:${Math.random()*12}s;
+      font-family:'Caveat',cursive;
+    `;
+    scene.appendChild(el);
+  }
+})();
+</script>
+
+<!-- BOOK WRAP -->
+<div id="book-wrap">
+
+  <!-- ══ CLOSED BOOK ══ -->
+  <div id="closed-book" onclick="openBook()">
+    <div class="book-3d">
+      <!-- Spine -->
+      <div class="book-spine">THE PLAYBOOK</div>
+      <!-- Pages edge -->
+      <div class="pages-edge"></div>
+      <!-- Front cover -->
+      <div class="cover-front">
+
+        <!-- LEOPARD PATTERN SVG -->
+        <svg class="leopard-bg" viewBox="0 0 400 540" xmlns="http://www.w3.org/2000/svg">
+          <!-- Base warm tan via rect -->
+          <rect width="400" height="540" fill="#c4834a"/>
+          <!-- Leopard spots - rosettes and blobs scattered naturally -->
+          <g fill="#3d1e0a" opacity="0.85">
+            <!-- Row 1 area -->
+            <ellipse cx="35" cy="40" rx="14" ry="9" transform="rotate(20,35,40)"/>
+            <ellipse cx="55" cy="28" rx="9" ry="6" transform="rotate(-10,55,28)"/>
+            <ellipse cx="25" cy="55" rx="8" ry="5" transform="rotate(30,25,55)"/>
+            <ellipse cx="110" cy="22" rx="16" ry="10" transform="rotate(-5,110,22)"/>
+            <ellipse cx="130" cy="38" rx="8" ry="5" transform="rotate(15,130,38)"/>
+            <ellipse cx="95" cy="38" rx="7" ry="4" transform="rotate(-20,95,38)"/>
+            <ellipse cx="195" cy="18" rx="13" ry="8" transform="rotate(10,195,18)"/>
+            <ellipse cx="218" cy="32" rx="7" ry="5" transform="rotate(-15,218,32)"/>
+            <ellipse cx="178" cy="30" rx="6" ry="4" transform="rotate(25,178,30)"/>
+            <ellipse cx="295" cy="30" rx="15" ry="9" transform="rotate(-8,295,30)"/>
+            <ellipse cx="315" cy="44" rx="9" ry="6" transform="rotate(12,315,44)"/>
+            <ellipse cx="275" cy="44" rx="8" ry="5" transform="rotate(-25,275,44)"/>
+            <ellipse cx="365" cy="20" rx="12" ry="7" transform="rotate(15,365,20)"/>
+            <ellipse cx="380" cy="35" rx="7" ry="4" transform="rotate(-5,380,35)"/>
+            <!-- Row 2 area ~80-130 -->
+            <ellipse cx="20" cy="95" rx="13" ry="8" transform="rotate(-12,20,95)"/>
+            <ellipse cx="38" cy="110" rx="8" ry="5" transform="rotate(20,38,110)"/>
+            <ellipse cx="75" cy="88" rx="15" ry="9" transform="rotate(5,75,88)"/>
+            <ellipse cx="95" cy="104" rx="9" ry="5" transform="rotate(-18,95,104)"/>
+            <ellipse cx="60" cy="108" rx="7" ry="4" transform="rotate(28,60,108)"/>
+            <ellipse cx="155" cy="80" rx="14" ry="8" transform="rotate(-8,155,80)"/>
+            <ellipse cx="175" cy="95" rx="8" ry="5" transform="rotate(15,175,95)"/>
+            <ellipse cx="138" cy="96" rx="6" ry="4" transform="rotate(-22,138,96)"/>
+            <ellipse cx="245" cy="90" rx="16" ry="10" transform="rotate(6,245,90)"/>
+            <ellipse cx="268" cy="105" rx="9" ry="6" transform="rotate(-10,268,105)"/>
+            <ellipse cx="228" cy="107" rx="7" ry="4" transform="rotate(25,228,107)"/>
+            <ellipse cx="345" cy="75" rx="13" ry="8" transform="rotate(-5,345,75)"/>
+            <ellipse cx="365" cy="88" rx="8" ry="5" transform="rotate(18,365,88)"/>
+            <ellipse cx="325" cy="90" rx="7" ry="4" transform="rotate(-28,325,90)"/>
+            <!-- Row 3 area ~150-200 -->
+            <ellipse cx="48" cy="160" rx="15" ry="9" transform="rotate(8,48,160)"/>
+            <ellipse cx="68" cy="175" rx="9" ry="5" transform="rotate(-15,68,175)"/>
+            <ellipse cx="30" cy="176" rx="7" ry="4" transform="rotate(22,30,176)"/>
+            <ellipse cx="140" cy="150" rx="14" ry="8" transform="rotate(-6,140,150)"/>
+            <ellipse cx="160" cy="165" rx="8" ry="5" transform="rotate(12,160,165)"/>
+            <ellipse cx="122" cy="165" rx="7" ry="4" transform="rotate(-20,122,165)"/>
+            <ellipse cx="220" cy="155" rx="16" ry="10" transform="rotate(4,220,155)"/>
+            <ellipse cx="242" cy="170" rx="9" ry="6" transform="rotate(-12,242,170)"/>
+            <ellipse cx="200" cy="172" rx="7" ry="4" transform="rotate(26,200,172)"/>
+            <ellipse cx="315" cy="148" rx="13" ry="8" transform="rotate(-8,315,148)"/>
+            <ellipse cx="335" cy="163" rx="8" ry="5" transform="rotate(15,335,163)"/>
+            <ellipse cx="295" cy="163" rx="6" ry="4" transform="rotate(-22,295,163)"/>
+            <ellipse cx="380" cy="160" rx="14" ry="8" transform="rotate(5,380,160)"/>
+            <!-- Row 4 area ~220-270 -->
+            <ellipse cx="22" cy="235" rx="13" ry="8" transform="rotate(-10,22,235)"/>
+            <ellipse cx="40" cy="248" rx="8" ry="5" transform="rotate(18,40,248)"/>
+            <ellipse cx="88" cy="225" rx="16" ry="9" transform="rotate(6,88,225)"/>
+            <ellipse cx="108" cy="240" rx="9" ry="5" transform="rotate(-14,108,240)"/>
+            <ellipse cx="70" cy="242" rx="7" ry="4" transform="rotate(24,70,242)"/>
+            <ellipse cx="175" cy="220" rx="14" ry="9" transform="rotate(-4,175,220)"/>
+            <ellipse cx="196" cy="235" rx="8" ry="5" transform="rotate(14,196,235)"/>
+            <ellipse cx="157" cy="237" rx="7" ry="4" transform="rotate(-20,157,237)"/>
+            <ellipse cx="268" cy="228" rx="15" ry="9" transform="rotate(7,268,228)"/>
+            <ellipse cx="288" cy="243" rx="9" ry="6" transform="rotate(-11,288,243)"/>
+            <ellipse cx="250" cy="244" rx="7" ry="4" transform="rotate(23,250,244)"/>
+            <ellipse cx="355" cy="218" rx="13" ry="8" transform="rotate(-7,355,218)"/>
+            <ellipse cx="375" cy="232" rx="8" ry="5" transform="rotate(16,375,232)"/>
+            <!-- Row 5 area ~290-350 -->
+            <ellipse cx="55" cy="300" rx="15" ry="9" transform="rotate(9,55,300)"/>
+            <ellipse cx="75" cy="315" rx="8" ry="5" transform="rotate(-16,75,315)"/>
+            <ellipse cx="37" cy="316" rx="6" ry="4" transform="rotate(21,37,316)"/>
+            <ellipse cx="148" cy="290" rx="14" ry="8" transform="rotate(-5,148,290)"/>
+            <ellipse cx="168" cy="305" rx="9" ry="5" transform="rotate(13,168,305)"/>
+            <ellipse cx="130" cy="306" rx="7" ry="4" transform="rotate(-22,130,306)"/>
+            <ellipse cx="238" cy="296" rx="16" ry="10" transform="rotate(3,238,296)"/>
+            <ellipse cx="260" cy="311" rx="9" ry="6" transform="rotate(-13,260,311)"/>
+            <ellipse cx="218" cy="313" rx="7" ry="4" transform="rotate(27,218,313)"/>
+            <ellipse cx="338" cy="288" rx="13" ry="8" transform="rotate(-9,338,288)"/>
+            <ellipse cx="358" cy="303" rx="8" ry="5" transform="rotate(14,358,303)"/>
+            <ellipse cx="318" cy="304" rx="6" ry="4" transform="rotate(-20,318,304)"/>
+            <!-- Row 6 area ~370-420 -->
+            <ellipse cx="28" cy="380" rx="13" ry="8" transform="rotate(11,28,380)"/>
+            <ellipse cx="46" cy="393" rx="8" ry="5" transform="rotate(-17,46,393)"/>
+            <ellipse cx="100" cy="370" rx="15" ry="9" transform="rotate(4,100,370)"/>
+            <ellipse cx="120" cy="385" rx="9" ry="5" transform="rotate(-12,120,385)"/>
+            <ellipse cx="82" cy="386" rx="7" ry="4" transform="rotate(22,82,386)"/>
+            <ellipse cx="198" cy="362" rx="14" ry="8" transform="rotate(-7,198,362)"/>
+            <ellipse cx="218" cy="377" rx="8" ry="5" transform="rotate(15,218,377)"/>
+            <ellipse cx="180" cy="378" rx="7" ry="4" transform="rotate(-25,180,378)"/>
+            <ellipse cx="295" cy="370" rx="15" ry="9" transform="rotate(6,295,370)"/>
+            <ellipse cx="315" cy="385" rx="9" ry="6" transform="rotate(-10,315,385)"/>
+            <ellipse cx="277" cy="386" rx="7" ry="4" transform="rotate(24,277,386)"/>
+            <ellipse cx="372" cy="358" rx="13" ry="8" transform="rotate(-6,372,358)"/>
+            <ellipse cx="392" cy="373" rx="8" ry="5" transform="rotate(17,392,373)"/>
+            <!-- Row 7 area ~440-500 -->
+            <ellipse cx="55" cy="450" rx="15" ry="9" transform="rotate(8,55,450)"/>
+            <ellipse cx="75" cy="465" rx="8" ry="5" transform="rotate(-14,75,465)"/>
+            <ellipse cx="37" cy="466" rx="6" ry="4" transform="rotate(20,37,466)"/>
+            <ellipse cx="155" cy="440" rx="14" ry="9" transform="rotate(-5,155,440)"/>
+            <ellipse cx="175" cy="455" rx="8" ry="5" transform="rotate(12,175,455)"/>
+            <ellipse cx="137" cy="456" rx="7" ry="4" transform="rotate(-21,137,456)"/>
+            <ellipse cx="248" cy="445" rx="16" ry="10" transform="rotate(4,248,445)"/>
+            <ellipse cx="270" cy="460" rx="9" ry="6" transform="rotate(-11,270,460)"/>
+            <ellipse cx="228" cy="462" rx="7" ry="4" transform="rotate(26,228,462)"/>
+            <ellipse cx="345" cy="438" rx="13" ry="8" transform="rotate(-8,345,438)"/>
+            <ellipse cx="365" cy="453" rx="8" ry="5" transform="rotate(15,365,453)"/>
+            <ellipse cx="325" cy="454" rx="6" ry="4" transform="rotate(-22,325,454)"/>
+            <!-- Row 8 area ~505-540 -->
+            <ellipse cx="22" cy="518" rx="13" ry="8" transform="rotate(10,22,518)"/>
+            <ellipse cx="40" cy="531" rx="8" ry="5" transform="rotate(-16,40,531)"/>
+            <ellipse cx="110" cy="510" rx="15" ry="9" transform="rotate(5,110,510)"/>
+            <ellipse cx="130" cy="525" rx="8" ry="5" transform="rotate(-12,130,525)"/>
+            <ellipse cx="92" cy="526" rx="6" ry="4" transform="rotate(23,92,526)"/>
+            <ellipse cx="210" cy="515" rx="14" ry="8" transform="rotate(-6,210,515)"/>
+            <ellipse cx="230" cy="530" rx="8" ry="5" transform="rotate(14,230,530)"/>
+            <ellipse cx="192" cy="531" rx="7" ry="4" transform="rotate(-24,192,531)"/>
+            <ellipse cx="310" cy="512" rx="15" ry="9" transform="rotate(4,310,512)"/>
+            <ellipse cx="330" cy="527" rx="8" ry="5" transform="rotate(-10,330,527)"/>
+            <ellipse cx="290" cy="528" rx="6" ry="4" transform="rotate(22,290,528)"/>
+            <ellipse cx="385" cy="508" rx="12" ry="7" transform="rotate(-7,385,508)"/>
+          </g>
+          <!-- Inner rosette light centers (slightly lighter than bg, gives rosette feel) -->
+          <g fill="#d4956a" opacity="0.5">
+            <ellipse cx="73" cy="90" rx="7" ry="4" transform="rotate(5,73,90)"/>
+            <ellipse cx="195" cy="22" rx="6" ry="3" transform="rotate(10,195,22)"/>
+            <ellipse cx="245" cy="92" rx="7" ry="4" transform="rotate(6,245,92)"/>
+            <ellipse cx="48" cy="162" rx="7" ry="4" transform="rotate(8,48,162)"/>
+            <ellipse cx="220" cy="157" rx="7" ry="4" transform="rotate(4,220,157)"/>
+            <ellipse cx="88" cy="227" rx="7" ry="4" transform="rotate(6,88,227)"/>
+            <ellipse cx="268" cy="230" rx="7" ry="4" transform="rotate(7,268,230)"/>
+            <ellipse cx="55" cy="302" rx="7" ry="4" transform="rotate(9,55,302)"/>
+            <ellipse cx="238" cy="298" rx="7" ry="4" transform="rotate(3,238,298)"/>
+            <ellipse cx="100" cy="372" rx="7" ry="4" transform="rotate(4,100,372)"/>
+            <ellipse cx="295" cy="372" rx="7" ry="4" transform="rotate(6,295,372)"/>
+            <ellipse cx="55" cy="452" rx="7" ry="4" transform="rotate(8,55,452)"/>
+            <ellipse cx="248" cy="447" rx="7" ry="4" transform="rotate(4,248,447)"/>
+            <ellipse cx="110" cy="512" rx="7" ry="4" transform="rotate(5,110,512)"/>
+          </g>
+        </svg>
+
+        <!-- STICKERS -->
+        <div class="sticker" style="top:14%;left:5%;background:#f5c6d8;color:#7a2040;transform:rotate(-8deg);font-size:.8rem">✦ good vibes<br>only ✦</div>
+        <div class="sticker" style="top:8%;right:8%;background:#b8d4f8;color:#1a3a6a;transform:rotate(6deg);font-size:1rem;padding:6px 10px;border-radius:50%">★</div>
+        <div class="sticker" style="top:72%;left:6%;background:#1a1a2e;color:#f5c6d8;transform:rotate(5deg);font-size:.75rem;border-color:rgba(245,198,216,.4)">build<br>in public</div>
+        <div class="sticker" style="top:64%;right:5%;background:#f5f0e8;color:#7a4f2a;transform:rotate(-7deg);font-size:.8rem;border-color:rgba(196,147,106,.4)">be real 🌸</div>
+        <div class="sticker" style="bottom:18%;left:28%;background:#fde8c8;color:#7a4010;transform:rotate(4deg);font-size:.9rem;padding:5px 8px">⚡</div>
+        <div class="sticker" style="top:35%;right:4%;background:#f5c6d8;color:#7a2040;transform:rotate(-5deg);font-size:.75rem;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;padding:0">💕</div>
+        <div class="sticker" style="top:43%;left:4%;background:#c8dff8;color:#1a3060;transform:rotate(10deg);font-size:.7rem;letter-spacing:.05em">@sahilmoree</div>
+        <div class="sticker" style="bottom:28%;right:10%;background:#2a1a3a;color:#d4b0f8;transform:rotate(-6deg);font-size:.75rem;border-color:rgba(180,150,240,.3)">creator<br>mode: on</div>
+
+        <!-- COVER MAIN CONTENT -->
+        <div class="cover-content">
+          <div class="cover-year">2025 — 2026</div>
+          <div class="cover-title-main">THE<br>PLAYBOOK</div>
+          <div class="cover-title-sub">10 posts that actually work</div>
+          <div class="cover-tap">tap anywhere to open →</div>
+          <div class="cover-author">@sahilmoree · entrepreneur · marketer</div>
+        </div>
+
+      </div><!-- /cover-front -->
+    </div><!-- /book-3d -->
+  </div><!-- /closed-book -->
+
+  <!-- ══ OPEN BOOK SPREAD ══ -->
+  <div id="open-book">
+    <div class="spread">
+      <!-- Left notebook page -->
+      <div class="page left" id="left-page">
+        <div class="left-page-inner" id="left-content">
+          <!-- filled by JS -->
+        </div>
+      </div>
+      <!-- Spine shadows -->
+      <div class="spine-shadow"></div>
+      <div class="spine-shadow-right"></div>
+      <!-- Right notebook page -->
+      <div class="page right" id="right-page">
+        <div class="right-page-inner" id="right-content">
+          <!-- filled by JS -->
+        </div>
+        <div class="page-corner" onclick="nextPage()"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION -->
+  <div id="nav">
+    <button class="nav-btn" id="prev-btn" onclick="prevPage()" disabled>← prev</button>
+    <span id="page-indicator">01 / 10</span>
+    <button class="nav-btn" id="next-btn" onclick="nextPage()">next →</button>
+  </div>
+
+</div><!-- /book-wrap -->
+</div><!-- /scene -->
+
+<script>
+// ══════════════════════════════════════════════
+// DATA — 10 POST IDEAS
+// ══════════════════════════════════════════════
+const posts = [
+  {
+    num:"01", day:"MONDAY", type:"Founder Journey",
+    color:"#f5c6d8",
+    hook:"Nobody warns you about the emotional math of entrepreneurship.",
+    story:"Today I spent 5 hours preparing for a client call.\n\nColor-coded slides. Rehearsed every answer. Researched their entire business model. Two weeks of prep compressed into one afternoon.\n\nThey cancelled 2 minutes before it started.\n\n\"Something came up.\" That was the whole message.",
+    insight:"The skill isn't the preparation. It's learning to not let the cancellation undo the version of yourself who prepared like it mattered.",
+    caption:"\"Nobody warns you about the emotional math of entrepreneurship.\"\n\n5 hours of prep. 2-minute cancel. Here's what that actually taught me → [caption in bio link]",
+    doodle:"📅"
+  },
+  {
+    num:"02", day:"TUESDAY", type:"Building in Public",
+    color:"#b8d4f8",
+    hook:"I have 50 followers. I'm writing this anyway.",
+    story:"Three weeks ago I made a decision: I'd treat this account like I already had 50,000 followers.\n\nSame effort. Same care in every word. Same intentionality in every post.\n\nResult so far? 50 people showed up.\n\nAnd every single post felt completely worth making.",
+    insight:"The audience finds the energy. Not the other way around.\n\nIf you wait until you're big enough to be consistent, you'll never get big enough.",
+    caption:"\"I have 50 followers and I'm writing this anyway.\"\n\nBecause the alternative is waiting until I have 'enough' audience to start — which is exactly how nothing ever gets built.",
+    doodle:"✦"
+  },
+  {
+    num:"03", day:"WEDNESDAY", type:"Being Human",
+    color:"#fde8c8",
+    hook:"The hardest pitch I've ever given wasn't to a client. It was to my family at dinner.",
+    story:"\"So what do you actually do?\"\n\nMy uncle asked me this last Sunday. I said: marketing strategy and business growth. He nodded the way people nod when they're done listening.\n\nThen turned to my cousin: \"And you're still at the bank?\"\n\nThe bank cousin got the nod of approval. I got the follow-up question: \"But is it stable?\"",
+    insight:"The validation you're looking for isn't at the dinner table. And the sooner you stop going there to find it, the faster you'll actually build something.",
+    caption:"\"The hardest pitch I've ever given wasn't to a client.\"\n\nIt was explaining what I do to people who measure success in salary slips. Still working on that one.",
+    doodle:"🏠"
+  },
+  {
+    num:"04", day:"THURSDAY", type:"First Moments",
+    color:"#d4b0f8",
+    hook:"I stared at my first invoice for 20 minutes before hitting send.",
+    story:"₹15,000. For a full month of work.\n\nI knew it was worth more. But I was afraid they'd think it was too much. Afraid they'd disappear. Afraid of the number itself.\n\nSo I waited. Revised it down twice. Then sent it at 11:47pm so I could fall asleep before they replied.\n\nThey paid within 4 hours. No negotiation. No drama.",
+    insight:"Your price is a direct mirror of how you see yourself. You can't charge more than you believe you deserve — not sustainably, anyway.",
+    caption:"\"₹15,000. First invoice. Sent at midnight because I was afraid of my own number.\"\n\nThe story of how I learned that pricing is a self-esteem problem before it's a market problem.",
+    doodle:"💸"
+  },
+  {
+    num:"05", day:"FRIDAY", type:"The Quiet Part",
+    color:"#f5c6d8",
+    hook:"Entrepreneurship is quiet in a way nobody prepares you for.",
+    story:"Today I worked from a café for 8 hours.\n\nAround me: people on lunch breaks, couples, students between classes. All of them had somewhere to be at a specific time.\n\nI had nowhere to be and everywhere to be simultaneously.\n\nThat specific loneliness — surrounded by people who have a structure you deliberately chose to leave — is something no founder podcast mentions.",
+    insight:"The freedom is real. So is the weight of it. Both things are true at the same time and nobody tells you that either.",
+    caption:"\"Entrepreneurship is quiet in a way nobody prepares you for.\"\n\n8 hours in a café surrounded by people who had somewhere to be. I had everywhere and nowhere simultaneously.",
+    doodle:"☕"
+  },
+  {
+    num:"06", day:"SATURDAY", type:"The Almost-Quit",
+    color:"#c8dff8",
+    hook:"Three months ago, I almost quit.",
+    story:"A deal I'd worked on for 6 weeks fell through on the last call. My savings were at a number I didn't want to look at directly.\n\nI opened my laptop to start sending job applications. Had three tabs open. Browsed for maybe 20 minutes.\n\nThen I closed them.\n\nNot because of some inspiration or a sign from the universe. Just because I literally couldn't imagine explaining to myself in 5 years that I stopped here.",
+    insight:"Most people don't quit because they fail. They quit at the exact moment right before things would have turned.\n\nThe problem is you never know which moment that is until you're past it.",
+    caption:"\"Three months ago I almost quit.\"\n\nOpened the job boards. Closed them. Not because I had faith — because I couldn't explain stopping here. Full story below.",
+    doodle:"🔄"
+  },
+  {
+    num:"07", day:"SUNDAY", type:"The Irony",
+    color:"#fde8c8",
+    hook:"I'm a marketer who spent 2 years building other people's brands. My own account has 50 followers.",
+    story:"12 clients. Documented their voice. Built their content systems. Grew their audiences.\n\nMeanwhile my own Instagram sat dormant for 4 months because I was \"too busy\" doing it for everyone else.\n\nThe cobbler's children have no shoes.\n\nI am very much the cobbler.",
+    insight:"Knowing the map and walking the terrain are two completely different skills.\n\nI knew every framework for building a personal brand. Took me until now to actually use one on myself.",
+    caption:"\"I've built brand strategies for 12+ clients. My own account has 50 followers.\"\n\nThe most uncomfortable truth about being a marketer who markets everyone but himself.",
+    doodle:"🪞"
+  },
+  {
+    num:"08", day:"MONDAY", type:"Mind Games",
+    color:"#f5c6d8",
+    hook:"At 2am, a client texted: 'We need to talk about the numbers.'",
+    story:"I read it. Put my phone down. Picked it back up. Read it three more times.\n\nBuilt an entire crisis in my head. Ran through every possible interpretation. Prepared responses for problems that hadn't happened yet.\n\nFell asleep at 4am. Morning came.\n\nThe call took 30 minutes. It was a reporting error on their end. Completely resolved. No drama at all.",
+    insight:"80% of the anxiety in running a business is about scenarios that never happen.\n\nThe mind charges you the full emotional cost of problems that don't exist. That's the actual tax of entrepreneurship.",
+    caption:"\"2am text: 'We need to talk about the numbers.' Story of how I lost 2 hours of sleep to a problem that took 30 minutes to resolve in the morning.\"",
+    doodle:"🌙"
+  },
+  {
+    num:"09", day:"TUESDAY", type:"The Pivot",
+    color:"#b8d4f8",
+    hook:"Six months into my business, I threw away the business plan.",
+    story:"I'd spent a month building the plan. Financial model. Target market. Service tiers. Projections.\n\nSix months in, every single paying client had hired me for something that wasn't in it.\n\nThe actual demand was sitting right there in front of me, visible and clear.\n\nThe plan was just a way to feel certain before I had any evidence.",
+    insight:"A business plan is a hypothesis. Revenue is the experiment.\n\nMost people treat the hypothesis like it's already the result. The plan feels like work. The evidence feels like luck. It's actually the opposite.",
+    caption:"\"Six months in, I threw away the business plan. Not because I failed — because reality showed me something better.\"\n\nWhat actually happened when the market corrected my assumptions.",
+    doodle:"🗺️"
+  },
+  {
+    num:"10", day:"WEDNESDAY", type:"The Good Day",
+    color:"#fde8c8",
+    hook:"Yesterday was the kind of day that reminds you exactly why you started.",
+    story:"A referral came in from someone I'd helped for free 8 months ago.\n\nI'd done it because they needed it and I had the capacity. No expectation. Forgot about it completely.\n\nYesterday their message landed: \"I've been talking about you to everyone.\"\n\nThree warm introductions. One turned into a call within the hour.",
+    insight:"The returns in this business are almost always delayed and almost always surprising.\n\nThe thing you did without expectation, for the person you barely remember helping — that's the one that comes back.",
+    caption:"\"Yesterday reminded me why I started. A referral from someone I helped for free 8 months ago, forgotten completely until it landed.\"\n\nThe compounding logic of genuine generosity.",
+    doodle:"✨"
+  }
+];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let currentPage = 0;
+let isAnimating = false;
+
+// ══════════════════════════════════════════════
+// OPEN BOOK
+// ══════════════════════════════════════════════
+function openBook() {
+  const closedBook = document.getElementById('closed-book');
+  const openBook = document.getElementById('open-book');
+  const nav = document.getElementById('nav');
+
+  closedBook.classList.add('opening');
+
+  setTimeout(() => {
+    closedBook.style.display = 'none';
+    openBook.classList.add('visible');
+    nav.classList.add('visible');
+    setTimeout(() => {
+      openBook.classList.add('shown');
+      renderPage(0, 'none');
+    }, 50);
+  }, 750);
+}
+
+// ══════════════════════════════════════════════
+// RENDER PAGE CONTENT
+// ══════════════════════════════════════════════
+function renderPage(idx, direction) {
+  const post = posts[idx];
+  const leftContent = document.getElementById('left-content');
+  const rightContent = document.getElementById('right-content');
+  const leftPage = document.getElementById('left-page');
+  const rightPage = document.getElementById('right-page');
+
+  // Animation classes
+  if (direction !== 'none') {
+    const outClass = direction === 'next' ? 'turning-out' : 'turning-out-prev';
+    const inClass = direction === 'next' ? 'turning-in' : 'turning-in-prev';
+    leftPage.classList.add(outClass);
+    rightPage.classList.add(outClass);
+    setTimeout(() => {
+      leftPage.classList.remove(outClass);
+      rightPage.classList.remove(outClass);
+      leftPage.classList.add(inClass);
+      rightPage.classList.add(inClass);
+      updateContent(post, leftContent, rightContent);
+      setTimeout(() => {
+        leftPage.classList.remove(inClass);
+        rightPage.classList.remove(inClass);
+        isAnimating = false;
+      }, 700);
+    }, 350);
+  } else {
+    updateContent(post, leftContent, rightContent);
+    isAnimating = false;
+  }
+
+  // Nav state
+  document.getElementById('prev-btn').disabled = idx === 0;
+  document.getElementById('next-btn').disabled = idx === posts.length - 1;
+  document.getElementById('page-indicator').textContent = `${(idx+1).toString().padStart(2,'0')} / ${posts.length}`;
+}
+
+function updateContent(post, leftContent, rightContent) {
+  // Week dots
+  const dayIdx = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'].indexOf(post.day);
+  const dots = Array.from({length:7},(_,i)=>`<div class="w-dot${i<dayIdx?' done':i===dayIdx?' active':''}"></div>`).join('');
+
+  leftContent.innerHTML = `
+    <div class="left-day-label">${post.day}</div>
+    <div class="left-page-num">POST ${post.num} OF 10</div>
+    <div class="left-type-tag">${post.type}</div>
+    <div class="left-content-area">
+      <div class="week-dots" style="margin-left:0;margin-top:.3rem">${dots}</div>
+      <div style="margin-top:1.2rem;font-family:'DM Mono',monospace;font-size:.55rem;color:#a89898;letter-spacing:.1em;line-height:2">
+        FORMAT<br>
+        <span style="color:#c4834a;font-family:'Caveat',cursive;font-size:.85rem">Single photo<br>or short reel</span>
+      </div>
+      <div style="margin-top:1rem;font-family:'DM Mono',monospace;font-size:.55rem;color:#a89898;letter-spacing:.1em;line-height:2">
+        GOAL<br>
+        <span style="color:#6890c8;font-family:'Caveat',cursive;font-size:.85rem">Comments +<br>Saves</span>
+      </div>
+    </div>
+    <div class="left-doodle-area">
+      <span style="font-size:3.5rem;opacity:.35">${post.doodle}</span>
+    </div>
+    <div class="page-number-big">${post.num}</div>
+  `;
+
+  rightContent.innerHTML = `
+    <div class="content-section" style="padding-top:.3rem">
+      <div class="section-label hook-label">the hook</div>
+      <div class="hook-text">"${post.hook}"</div>
+    </div>
+
+    <div class="content-divider"></div>
+
+    <div class="content-section">
+      <div class="section-label story-label">the story</div>
+      <div class="story-text">${post.story.replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>')}</div>
+    </div>
+
+    <div class="content-divider"></div>
+
+    <div class="content-section">
+      <div class="section-label insight-label">the insight</div>
+      <div class="insight-text">${post.insight.replace(/\n\n/g,'<br><br>')}</div>
+    </div>
+
+    <div style="margin-top:1rem">
+    <div class="caption-hint">
+      <strong>Caption starter →</strong><br>
+      ${post.caption.replace(/\n/g,'<br>')}
+    </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+function nextPage() {
+  if (isAnimating || currentPage >= posts.length - 1) return;
+  isAnimating = true;
+  currentPage++;
+  renderPage(currentPage, 'next');
+}
+
+function prevPage() {
+  if (isAnimating || currentPage <= 0) return;
+  isAnimating = true;
+  currentPage--;
+  renderPage(currentPage, 'prev');
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') nextPage();
+  if (e.key === 'ArrowLeft') prevPage();
+});
+
+// Intro fade
+setTimeout(() => {
+  const intro = document.getElementById('intro-overlay');
+  intro.classList.add('fade-out');
+  setTimeout(() => intro.remove(), 900);
+}, 1200);
+</script>
+</body>
+</html>
